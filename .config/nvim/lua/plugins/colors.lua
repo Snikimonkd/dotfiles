@@ -38,6 +38,12 @@ return {
 				-- dap-ui: the type column is hidden (dap-go.lua), color variable names instead;
 				-- dap-ui itself only sets "hi default", so this link wins
 				vim.api.nvim_set_hl(0, "DapUIVariable", { link = "Aqua" })
+				-- blink.cmp links these to PmenuExtra, which has a grey bg in gruvbox-material,
+				-- while the menu itself is transparent (Normal:None): keep only the fg
+				local extra_fg = vim.api.nvim_get_hl(0, { name = "PmenuExtra", link = false }).fg
+				for _, group in ipairs({ "BlinkCmpLabelDetail", "BlinkCmpLabelDescription", "BlinkCmpSource" }) do
+					vim.api.nvim_set_hl(0, group, { fg = extra_fg })
+				end
 			end,
 		})
 

@@ -80,6 +80,8 @@ return {
 							unreachable = true,
 							nilness = true,
 							ST1003 = true,
+							-- staticcheck: "at least one file in a package should have a package comment"
+							ST1000 = false,
 							undeclaredname = true,
 							fillreturns = true,
 							nonewvars = true,
@@ -92,9 +94,10 @@ return {
 							modernize = true,
 						},
 						codelenses = {
-							generate = true,
+							-- go generate
+							generate = false,
 							gc_details = true,
-							-- "run test" shows only "N / N tests failed", use <leader>gt (vim-test)
+							-- "run test" shows only "N / N tests failed", use <leader>gt (go_test/runner.lua)
 							test = false,
 							tidy = true,
 							vendor = true,

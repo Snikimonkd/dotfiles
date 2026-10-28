@@ -21,8 +21,12 @@ k.set("n", "<Esc>", ":noh <CR>")
 -- generate unit test
 k.set("n", "<leader>ut", ":GoTestAdd<CR>")
 
--- run nearest test
-k.set("n", "<leader>gt", ":TestNearest -strategy=neovim -count=1<CR>")
+-- run test case under cursor (table case name / t.Run) in a split, see lua/plugins/go_test/runner.lua
+k.set("n", "<leader>gt", function()
+	require("plugins.go_test.runner").run_nearest()
+end)
+-- run nearest test with vim-test
+k.set("n", "<leader>gT", ":TestNearest -strategy=neovim -count=1<CR>")
 
 -- generate uuid and past undder the cursor (very usefull in tests)
 k.set("n", "<leader>uu", function()
@@ -51,9 +55,9 @@ k.set("n", "<leader>pp", ":hor below Rest open<cr>")
 -- vertical split
 k.set("n", "<leader>v", ":vsplit<CR>")
 
--- Copy relative path
+-- Copy relative path with the cursor line: path/to/file.go:59
 vim.api.nvim_create_user_command("CRpath", function()
-	local path = vim.fn.expand("%:p:.")
+	local path = vim.fn.expand("%:p:.") .. ":" .. vim.fn.line(".")
 	vim.fn.setreg("+", path)
 	vim.notify(path)
 end, {})
@@ -63,8 +67,55 @@ k.set("n", "<leader>rp", ":CRpath<CR>")
 k.set("n", "<leader>zm", ":Zenmode 30<CR>")
 
 local builtin = require("telescope.builtin")
--- diagnostics
-k.set("n", "<leader>dd", builtin.diagnostics, {})
+-- diagnostics: errors, warnings, info, hints; inside a severity the current buffer first.
+-- builtin.diagnostics can't do it: its sort_by = "severity" compares severity names
+-- as strings (ERROR < HINT < INFO < WARN)
+k.set("n", "<leader>dd", function()
+	local cur = vim.api.nvim_get_current_buf()
+	-- same item shape as builtin.diagnostics, plus numeric severity for sorting
+	local items = {}
+	for _, d in ipairs(vim.diagnostic.get()) do
+		table.insert(items, {
+			bufnr = d.bufnr,
+			filename = vim.api.nvim_buf_get_name(d.bufnr),
+			lnum = d.lnum + 1,
+			col = d.col + 1,
+			text = vim.trim((d.message:gsub("\n", ""))),
+			code = d.code,
+			type = vim.diagnostic.severity[d.severity],
+			severity = d.severity,
+		})
+	end
+	if #items == 0 then
+		vim.notify("No diagnostics found")
+		return
+	end
+	table.sort(items, function(a, b)
+		if a.severity ~= b.severity then
+			return a.severity < b.severity
+		end
+		if a.bufnr ~= b.bufnr then
+			if a.bufnr == cur or b.bufnr == cur then
+				return a.bufnr == cur
+			end
+			return a.bufnr < b.bufnr
+		end
+		return a.lnum < b.lnum
+	end)
+
+	local conf = require("telescope.config").values
+	require("telescope.pickers")
+		.new({}, {
+			prompt_title = "Workspace Diagnostics",
+			finder = require("telescope.finders").new_table({
+				results = items,
+				entry_maker = require("telescope.make_entry").gen_from_diagnostics({}),
+			}),
+			previewer = conf.qflist_previewer({}),
+			sorter = conf.prefilter_sorter({ tag = "type", sorter = conf.generic_sorter({}) }),
+		})
+		:find()
+end)
 -- find file
 k.set("n", "<leader>F", builtin.find_files, {})
 -- find text in all files
