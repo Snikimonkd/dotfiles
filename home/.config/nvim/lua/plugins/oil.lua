@@ -8,6 +8,9 @@ return {
 		"stevearc/oil.nvim",
 		opts = {
 			default_file_explorer = false,
+			keymaps = {
+				["<Esc>"] = { "actions.close", mode = "n", nowait = true },
+			},
 			-- same glyphs as nvim-tree: its closed folder and the devicons default file
 			columns = {
 				{ "icon", directory = "\u{e5ff}", default_file = "\u{f0f6}" },

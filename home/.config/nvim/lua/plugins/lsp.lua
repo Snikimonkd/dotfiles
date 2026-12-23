@@ -1,16 +1,4 @@
 return {
-	--    {
-	--        "lukas-reineke/lsp-format.nvim",
-	--        config = function()
-	--            require("lsp-format").setup({})
-	--            vim.api.nvim_create_autocmd('LspAttach', {
-	--                callback = function(args)
-	--                    local client = assert(vim.lsp.get_client_by_id(args.data.client_id))
-	--                    require("lsp-format").on_attach(client, args.buf)
-	--                end,
-	--            })
-	--        end
-	--    },
 	{
 		"neovim/nvim-lspconfig",
 		dependencies = {
@@ -19,8 +7,6 @@ return {
 			"saghen/blink.cmp",
 		},
 		config = function()
-			local keymap = vim.keymap
-
 			-- float border comes from vim.o.winborder
 			vim.diagnostic.config({
 				-- show float after default [d ]d [D ]D jumps
@@ -33,21 +19,19 @@ return {
 				virtual_text = true,
 			})
 
-			keymap.set("n", "<leader>e", vim.diagnostic.open_float)
-			keymap.set("n", "<leader>q", vim.diagnostic.setloclist)
+			vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float)
+			vim.keymap.set("n", "<leader>Q", vim.diagnostic.setloclist)
 
 			-- K is the default vim.lsp.buf.hover()
 			vim.api.nvim_create_autocmd("LspAttach", {
 				callback = function(args)
-					local bufopts = { noremap = true, silent = true, buffer = args.buf }
+					local bufopts = { silent = true, buffer = args.buf }
 					vim.keymap.set("n", "gd", vim.lsp.buf.definition, bufopts)
-					--				vim.keymap.set("n", "gi", vim.lsp.buf.implementation, bufopts)
 					-- not <C-k>: it is tmux-navigator up
 					vim.keymap.set("n", "gK", vim.lsp.buf.signature_help, bufopts)
 					vim.keymap.set("n", "<space>D", vim.lsp.buf.type_definition, bufopts)
 					vim.keymap.set("n", "<space>rn", vim.lsp.buf.rename, bufopts)
 					vim.keymap.set("n", "<space>ca", vim.lsp.buf.code_action, bufopts)
-					--				vim.keymap.set("n", "gr", vim.lsp.buf.references, bufopts)
 					-- same formatters as on save
 					vim.keymap.set("n", "<space>of", function()
 						require("conform").format({ async = true })
@@ -66,86 +50,42 @@ return {
 			})
 
 			vim.lsp.config("gopls", {
-				-- gomod: tidy/vendor/upgrade_dependency codelenses live in go.mod
+				-- gomod: diagnostics and formatting in go.mod (its codelenses are off below)
 				filetypes = { "go", "gomod" },
 				settings = {
 					gopls = {
 						-- no gofumpt: go is formatted by conform (gofmt chain)
 						buildFlags = { "-tags=" .. require("go_tags") },
 						analyses = {
-							append = true,
-							asmdecl = true,
-							assign = true,
-							atomic = true,
-							unreachable = true,
-							nilness = true,
-							ST1003 = true,
 							-- staticcheck: "at least one file in a package should have a package comment"
 							ST1000 = false,
-							undeclaredname = true,
-							fillreturns = true,
-							nonewvars = true,
-							fieldalignment = false,
+							appendclipped = true,
 							shadow = true,
-							unusedvariable = true,
-							unusedparams = true,
-							useany = true,
-							unusedwrite = true,
-							modernize = true,
+							slicesdelete = true,
 						},
 						codelenses = {
 							-- go generate
 							generate = false,
-							gc_details = true,
 							-- "run test" shows only "N / N tests failed", use <leader>gt (go_test/runner.lua)
 							test = false,
-							tidy = true,
-							vendor = true,
-							regenerate_cgo = true,
-							upgrade_dependency = true,
+							-- go.mod lenses: tidy, vendor, upgrades, govulncheck (the last one is on by default)
+							tidy = false,
+							vendor = false,
+							upgrade_dependency = false,
+							run_govulncheck = false,
 						},
 						hints = {
-							assignVariableTypes = false,
-							compositeLiteralFields = false,
-							compositeLiteralTypes = false,
 							constantValues = true,
-							functionTypeParameters = false,
-							parameterNames = false,
-							rangeVariableTypes = false,
+							ignoredError = true,
 						},
-						usePlaceholders = false,
-						completeUnimported = true,
 						staticcheck = true,
-						matcher = "Fuzzy",
-						symbolMatcher = "FastFuzzy",
+						-- nvim-lspconfig enables semantic tokens by default.
 						semanticTokens = false,
-						-- vulncheck = "Imports",
+						-- suppress govulncheck prompts when dependencies change
+						vulncheck = "Off",
 					},
 				},
 			})
-
-			--            vim.api.nvim_create_autocmd("BufWritePre", {
-			--                pattern = "*.go",
-			--                callback = function()
-			--                    local clients = vim.lsp.get_clients()
-			--                    for _, cli in ipairs(clients) do
-			--                        local method = "textDocument/formatting"
-			--                        local handler = function (err, result, ctx)
-			--                            if err ~= nil then
-			--                                vim.lsp.log.error(string.format("lsp format error: %d: %s", err.code, err.message))
-			--                                return
-			--                            end
-			--                            if result == nil then
-			--                                return
-			--                            end
-			--                            vim.lsp.util.apply_text_edits(result, ctx.bufnr, "utf-16")
-			--                        end
-			--                        local params = {}
-			--                        cli:request(method, params, handler, 0)
-			--                        --                    vim.lsp.buf.format({ async = false })
-			--                    end
-			--                end
-			--            })
 
 			vim.lsp.config("buf_ls", {
 				filetypes = { "proto" },
@@ -168,6 +108,23 @@ return {
 
 			vim.lsp.config("zls", {
 				filetypes = { "zig" },
+			})
+
+			vim.lsp.config("pyright", {
+				-- pyright takes python from PATH (system 3.9), point it at the poetry venv of the project
+				before_init = function(_, config)
+					if not config.root_dir or not vim.uv.fs_stat(config.root_dir .. "/poetry.lock") then
+						return
+					end
+					local out = vim.system(
+						{ "poetry", "env", "info", "--path" },
+						{ cwd = config.root_dir, text = true }
+					)
+						:wait()
+					if out.code == 0 then
+						config.settings.python.pythonPath = vim.trim(out.stdout) .. "/bin/python"
+					end
+				end,
 			})
 
 			vim.lsp.config("lua_ls", {

@@ -54,6 +54,22 @@ return {
 			"leoluz/nvim-dap-go",
 			"julianolf/nvim-dap-lldb",
 		},
+		config = function()
+			-- go tests: t.Parallel() cases run one by one, so stepping is not interrupted
+			-- by a breakpoint in a sibling case. A test binary flag, not env GOMAXPROCS=1:
+			-- delve sets launch env on itself before `go test -c`, and the build went single-threaded
+			require("dap").listeners.on_config["go_test_parallel"] = function(config)
+				if config.type ~= "go" or config.mode ~= "test" then
+					return config
+				end
+				config = vim.deepcopy(config)
+				config.args = config.args or {}
+				if not vim.list_contains(config.args, "-test.parallel=1") then
+					table.insert(config.args, "-test.parallel=1")
+				end
+				return config
+			end
+		end,
 		-- vim.print(vim.inspect(require("dap-go").get_arguments()))
 		keys = {
 			{ "<leader>bp", ":DapToggleBreakpoint<CR>" },
@@ -93,12 +109,8 @@ return {
 			{
 				"<leader>dt",
 				function()
-					-- merged into the launch config:
-					-- GOMAXPROCS=1 makes go test run t.Parallel() cases one by one (-parallel
-					-- defaults to GOMAXPROCS), so stepping is not interrupted by a breakpoint
-					-- in a sibling case; maxStringLen is a delve launch option (default 512)
+					-- maxStringLen is a delve launch option (default 512)
 					require("dap-go").debug_test({
-						env = { GOMAXPROCS = "1" },
 						maxStringLen = 1000,
 					})
 					require("dapui").open()

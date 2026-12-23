@@ -1,0 +1,1 @@
+../../../.config/neuroslop/AGENTS.md

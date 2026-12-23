@@ -144,7 +144,7 @@ COLOR_DIR=$'%F{239}'
 COLOR_CARET=$'%F{175}'
 COLOR_GIT=$'%F{108}'
 setopt PROMPT_SUBST
-export PROMPT='${COLOR_DIR}%~ ${COLOR_GIT}$(parse_git_branch)${COLOR_CARET}❯${COLOR_DEF} '
+export PROMPT='${COLOR_DIR}%~ ${COLOR_GIT}$(parse_git_branch)${COLOR_CARET}»${COLOR_DEF} '
 
 # disable underline
 (( ${+ZSH_HIGHLIGHT_STYLES} )) || typeset -A ZSH_HIGHLIGHT_STYLES

@@ -9,6 +9,16 @@ return {
 			"nvim-tree/nvim-web-devicons",
 		},
 		opts = {
+			on_attach = function(bufnr)
+				local api = require("nvim-tree.api")
+				api.map.on_attach.default(bufnr)
+				vim.keymap.set("n", "<Esc>", api.tree.close, {
+					buffer = bufnr,
+					desc = "nvim-tree: Close",
+					nowait = true,
+					silent = true,
+				})
+			end,
 			view = {
 				float = {
 					enable = true,

@@ -17,6 +17,13 @@ vim.api.nvim_create_autocmd("VimEnter", {
 -- highlight yanked text
 vim.api.nvim_create_autocmd("TextYankPost", {
 	callback = function()
-		vim.hl.on_yank()
+		vim.hl.hl_op()
+	end,
+})
+
+-- Don't continue comments on new lines.
+vim.api.nvim_create_autocmd("FileType", {
+	callback = function()
+		vim.opt_local.formatoptions:remove({ "c", "r", "o" })
 	end,
 })

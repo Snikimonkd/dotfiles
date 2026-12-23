@@ -6,7 +6,6 @@ return {
 		conform.setup({
 			formatters_by_ft = {
 				lua = { "stylua" },
-				-- go = { "gofumpt" },
 				go = { "gofmt", "goimports-reviser", "golines" },
 				json = { "fixjson" },
 				proto = { "buf" },
@@ -16,15 +15,6 @@ return {
 			default_format_opts = {
 				lsp_format = "fallback",
 			},
-			--	format_on_save = function(bufnr)
-			--		if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then
-			--			return
-			--		else
-			--			return {
-			--				lsp_fallback = true,
-			--			}
-			--		end
-			--	end,
 			format_after_save = function(bufnr)
 				if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then
 					return
