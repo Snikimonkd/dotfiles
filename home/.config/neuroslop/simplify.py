@@ -43,6 +43,5 @@ elif state.exists():
     before = state.read_text()
     state.unlink()
     if before and before != snapshot(event["cwd"]):
-        instructions = Path(__file__).with_name("AGENTS.md").read_text()
-        section = instructions.split("## Упрощение кода после внесения изменений\n", 1)[1]
-        print(json.dumps({"decision": "block", "reason": section.split("\n## ")[0].strip()}))
+        prompt = Path(__file__).with_name("simplify.md").read_text().strip()
+        print(json.dumps({"decision": "block", "reason": prompt}))
